@@ -102,6 +102,6 @@ def diff(a: str, b: str):
 def bench():
     out = []
     for p in sorted((ROOT / "bench" / "results").glob("*.json")):
-        d = json.loads(p.read_text())
+        d = json.loads(p.read_text(encoding="utf-8"))
         out.append({"agent": d["agent"], "table": d["table"]})
     return out

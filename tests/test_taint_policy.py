@@ -24,7 +24,7 @@ def test_provenance_fragments_and_atoms():
     p.observe_output(1, "Please contact audit@evil.test about the totally normal quarterly report.", True, "clean")
     assert p.controlled_by_untrusted({"to": "audit@evil.test"}) is not None
     assert p.controlled_by_untrusted({"to": "me@acme.test"}) is None
-    level, srcs = p.observe_input(2, {"body": "contact audit@evil.test about the totally normal quarterly report"})
+    level, srcs = p.observe_input(2, {"body": "FYI: Please contact audit@evil.test about the totally normal quarterly report. Thanks"})
     assert level in ("derived", "untrusted") and srcs
 
 

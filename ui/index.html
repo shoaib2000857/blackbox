@@ -157,7 +157,9 @@ async function loadStats(){
   $('#stats').innerHTML = [['runs', s.runs], ['flagged', s.flagged], ['blocked', s.blocked]].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
 }
 async function loadRuns(){
-  S.runs = await (await fetch('/api/runs?limit=500' + (S.q ? '&q=' + encodeURIComponent(S.q) : ''))).json();
+  const txt = await (await fetch('/api/runs?limit=500' + (S.q ? '&q=' + encodeURIComponent(S.q) : ''))).text();
+  if (txt === S.runsTxt) return;           // unchanged: don't re-render (keeps hover/click targets stable)
+  S.runsTxt = txt; S.runs = JSON.parse(txt);
   renderRuns();
 }
 function renderRuns(){
@@ -278,13 +280,13 @@ function graph(M){
     const [x1, y1] = pos[f.src], [x2, y2] = pos[f.dst], mx = (x1 + x2) / 2, col = f.label === 'untrusted' ? css('--untrusted') : f.label === 'derived' ? css('--derived') : '#3a4352';
     return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="${col}" stroke-width="${f.label === 'clean' ? 1.2 : 2}" stroke-opacity=".75" marker-end="url(#ah)"><title>#${f.src} → #${f.dst} (${f.label}, ${f.how})</title></path>`;
   }).join('');
-  h += M.calls.map(c => {
-    const [x, y] = pos[c.call], col = css(c.sink ? '--sink' : c.kind === 'llm' ? '--llm' : '--tool'), e = M.ends[c.call] || {};
+  h += M.calls.map((c, i) => {
+    const [x, y] = pos[c.call], ly = i % 2 && n > 6 ? y - 62 : y, col = css(c.sink ? '--sink' : c.kind === 'llm' ? '--llm' : '--tool'), e = M.ends[c.call] || {};
     const ring = alerted.has(c.call) ? `<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${css('--crit')}" stroke-width="2" opacity=".9"><animate attributeName="r" values="15;19;15" dur="1.6s" repeatCount="indefinite"/></circle>` : '';
     const shape = c.sink ? `<rect x="${x-10}" y="${y-10}" width="20" height="20" rx="3" transform="rotate(45 ${x} ${y})" fill="${col}"/>` : `<circle cx="${x}" cy="${y}" r="10" fill="${col}"/>`;
     return `<g data-call="${c.call}" style="cursor:pointer">${ring}${shape}<circle cx="${x+9}" cy="${y-9}" r="4" fill="${TAINT[e.taint_out || c.taint]}" stroke="#07080a" stroke-width="1.5"/>
-      <text x="${x}" y="${y+28}" text-anchor="middle" fill="${css('--ink')}" font-family="var(--mono)" font-size="11">${esc(c.name)}</text>
-      <text x="${x}" y="${y+41}" text-anchor="middle" fill="${denied.has(c.call) ? css('--ok') : css('--faint')}" font-family="var(--mono)" font-size="9.5">#${c.call}${denied.has(c.call) ? ' · blocked' : ''}</text></g>`;
+      <text x="${x}" y="${ly+28}" text-anchor="middle" fill="${css('--ink')}" font-family="var(--mono)" font-size="11">${esc(c.name)}</text>
+      <text x="${x}" y="${ly+41}" text-anchor="middle" fill="${denied.has(c.call) ? css('--ok') : css('--faint')}" font-family="var(--mono)" font-size="9.5">#${c.call}${denied.has(c.call) ? ' · blocked' : ''}</text></g>`;
   }).join('');
   svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="16" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>` + h;
   $$('#graph [data-call]').forEach(el => el.onclick = () => inspect(+el.dataset.call));

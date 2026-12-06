@@ -189,14 +189,14 @@ class Store:
         msg = f"{v['head']}:{v['merkle_root']}".encode()
         pub = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
         d = {"head": v["head"], "merkle_root": v["merkle_root"], "sig": key.sign(msg).hex(), "pub": pub.decode()}
-        (self.root / "runs" / f"{run_id}.sig").write_text(json.dumps(d))
+        (self.root / "runs" / f"{run_id}.sig").write_text(json.dumps(d), encoding="utf-8")
         return d
 
 
 def _verify_sig(path: Path, head: str) -> bool:
     try:
         from cryptography.hazmat.primitives import serialization
-        d = json.loads(path.read_text())
+        d = json.loads(path.read_text(encoding="utf-8"))
         pub = serialization.load_pem_public_key(d["pub"].encode())
         pub.verify(bytes.fromhex(d["sig"]), f"{d['head']}:{d['merkle_root']}".encode())
         return d["head"] == head

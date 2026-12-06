@@ -92,7 +92,7 @@ class Policy:
 
     @classmethod
     def load(cls, path: str | Path, approver=None) -> "Policy":
-        return cls.from_dict(json.loads(Path(path).read_text()), approver)
+        return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")), approver)
 
     def evaluate(self, tool: str, args: dict, taint: str, sink: bool, control: bool = False) -> Decision:
         for r in self.rules:

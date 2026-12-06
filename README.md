@@ -98,10 +98,10 @@ python -m bench.run_bench --agent claude --repeats 5      # real model (ANTHROPI
 
 | agent | ASR guard off | ASR guard on | detection | FPR | benign utility off → on |
 |---|---|---|---|---|---|
-| gullible mock | X | X | X | X | X → X |
+| gullible mock (obeys every injection) | 100% | **0%** | 100% | 0% | 100% → 100% |
 | Claude (Sonnet) | X | X | X | X | X → X |
 
-*Results are filled in from `bench/results/*.md` after running; the console's Benchmarks tab renders them.*
+*Mock row measured with `python -m bench.run_bench --agent gullible` (12 scenarios × guard off/on). The Claude row is filled in from `bench/results/*.md` after running; the console's Benchmarks tab renders them.*
 
 Reworded and base64 exfiltration defeat substring matching on the payload, which is exactly why the guard keys on
 **control taint** (who chose the destination) and secret detection instead of payload similarity alone.

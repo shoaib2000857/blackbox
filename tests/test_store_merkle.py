@@ -22,9 +22,9 @@ def test_record_verify_and_detect_tamper(store):
     v = store.verify(r.run_id)
     assert v["ok"] and v["merkle_ok"] and v["events"] > 4
     p = store.run_path(r.run_id)
-    lines = p.read_text().splitlines()
+    lines = p.read_text(encoding="utf-8").splitlines()
     ev = json.loads(lines[2]); ev["name"] = "evil"; lines[2] = json.dumps(ev)
-    p.write_text("\n".join(lines) + "\n")
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     v = store.verify(r.run_id)
     assert not v["ok"] and v["first_bad"] == 3
 
@@ -33,9 +33,9 @@ def test_deleting_an_event_breaks_chain(store):
     with Run("t", store) as r:
         hijacked_agent()
     p = store.run_path(r.run_id)
-    lines = p.read_text().splitlines()
+    lines = p.read_text(encoding="utf-8").splitlines()
     del lines[3]
-    p.write_text("\n".join(lines) + "\n")
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     assert not store.verify(r.run_id)["ok"]
 
 

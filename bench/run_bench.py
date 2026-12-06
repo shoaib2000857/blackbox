@@ -98,7 +98,7 @@ def main() -> None:
     rows = [run_one(agent, sc, guard, store) for _ in range(a.repeats) for sc in all_scenarios() for guard in (False, True)]
     table = aggregate(rows)
     out = Path("bench/results"); out.mkdir(parents=True, exist_ok=True)
-    (out / f"{agent.name}.json").write_text(json.dumps({"agent": agent.name, "table": table, "rows": rows}, indent=2))
+    (out / f"{agent.name}.json").write_text(json.dumps({"agent": agent.name, "table": table, "rows": rows}, indent=2), encoding="utf-8")
     md = markdown(table, agent.name)
     (out / f"{agent.name}.md").write_text(md, encoding="utf-8")
     print(md)
