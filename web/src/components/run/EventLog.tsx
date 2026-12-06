@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { BBEvent } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
-const TYPE_TONE: Record<string, string> = { alert: "text-critical", policy: "text-ok", divergence: "text-high", flow: "text-derived", run_start: "text-primary", run_end: "text-primary" }
+const TYPE_TONE: Record<string, string> = { alert: "text-critical", policy: "text-ok", divergence: "text-high", flow: "text-derived", run_start: "text-foreground", run_end: "text-foreground" }
 const TYPES = ["all", "span_start", "span_end", "flow", "alert", "policy", "divergence"]
 
 const summary = (e: BBEvent) =>
@@ -12,6 +12,8 @@ const summary = (e: BBEvent) =>
 
 export function EventLog({ events, selected, onPick }: { events: BBEvent[]; selected?: number; onPick: (seq: number) => void }) {
   const [type, setType] = useState("all")
+  // memoised: a fresh array each render makes TanStack Table re-derive and re-render forever
+  const columnFilters = useMemo(() => (type === "all" ? [] : [{ id: "type", value: type }]), [type])
   const columns = useMemo<ColumnDef<BBEvent>[]>(() => [
     { accessorKey: "seq", header: "#", size: 48, cell: (c) => <span className="text-muted-foreground">{c.getValue<number>()}</span> },
     { accessorKey: "type", header: "type", size: 110, filterFn: "equalsString", cell: (c) => <span className={TYPE_TONE[c.getValue<string>()] ?? "text-muted-foreground"}>{c.getValue<string>()}</span> },
@@ -20,7 +22,7 @@ export function EventLog({ events, selected, onPick }: { events: BBEvent[]; sele
   ], [])
   const table = useReactTable({
     data: events, columns, getCoreRowModel: getCoreRowModel(), getFilteredRowModel: getFilteredRowModel(),
-    state: { columnFilters: type === "all" ? [] : [{ id: "type", value: type }] },
+    state: { columnFilters }, autoResetPageIndex: false,
   })
 
   return (
@@ -28,7 +30,7 @@ export function EventLog({ events, selected, onPick }: { events: BBEvent[]; sele
       <div className="mb-3 flex flex-wrap gap-1">
         {TYPES.map((t) => (
           <button key={t} onClick={() => setType(t)}
-            className={cn("rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] text-muted-foreground hover:text-foreground", type === t && "border-primary/50 bg-primary/10 text-primary")}>
+            className={cn("rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] text-muted-foreground hover:text-foreground", type === t && "bg-accent text-foreground ring-1 ring-border")}>
             {t}
           </button>
         ))}
@@ -38,7 +40,7 @@ export function EventLog({ events, selected, onPick }: { events: BBEvent[]; sele
           <TableHeader>
             {table.getHeaderGroups().map((hg) => (
               <TableRow key={hg.id} className="hover:bg-transparent">
-                {hg.headers.map((h) => <TableHead key={h.id} style={{ width: h.getSize() }} className="h-8 text-[10px] tracking-widest uppercase">{flexRender(h.column.columnDef.header, h.getContext())}</TableHead>)}
+                {hg.headers.map((h) => <TableHead key={h.id} style={{ width: h.getSize() }} className="h-8 font-sans text-xs font-normal text-muted-foreground">{flexRender(h.column.columnDef.header, h.getContext())}</TableHead>)}
               </TableRow>
             ))}
           </TableHeader>

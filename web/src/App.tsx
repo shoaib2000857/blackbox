@@ -11,7 +11,7 @@ function Home() {
   return (
     <div className="grid h-full place-items-center p-10">
       <div className="max-w-md text-center">
-        <div className="mx-auto grid size-14 place-items-center rounded-2xl border bg-card/70"><Radio className="size-6 text-primary" /></div>
+        <div className="mx-auto grid size-14 place-items-center rounded-xl border bg-card"><Radio className="size-6 text-rec" /></div>
         <h1 className="mt-5 text-xl font-semibold tracking-tight">No run selected</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Pick a run on the left or press <kbd className="rounded border bg-muted px-1.5 font-mono text-xs">Ctrl K</kbd>. Record one with{" "}

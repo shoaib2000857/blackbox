@@ -124,17 +124,44 @@ Dev mode: `uvicorn server:app --port 8001` plus `cd web && npm run dev` (Vite pr
 
 ## Architecture
 
-See [ARCHITECTURE.md](ARCHITECTURE.md). In short:
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the event model, integrity scheme and trade-offs.
 
-```
-agent ──@traced / proxy──▶ Run (recorder) ──▶ Provenance ──▶ Policy ──▶ allow / warn / deny
-                               │                                             │
-                               ▼                                             ▼
-                     Store: runs/<id>.jsonl (hash chain + Merkle root)   policy & alert events
-                            blobs/<sha256>   (content-addressed)
-                            index.sqlite     (rebuildable)
-                               │
-              replay · counterfactual · ddmin · diff · OTLP · server.py (REST + SSE) ──▶ console
+```mermaid
+flowchart LR
+  subgraph capture["Capture"]
+    A["Agent code<br/>@traced tools & LLM calls"]
+    G["blackbox proxy<br/>OpenAI / Anthropic API"]
+  end
+  subgraph core["Recorder (Run)"]
+    R["Causal keys<br/>/parent#k/name#n"]
+    P["Provenance<br/>fragments + atoms"]
+    Q{"Policy<br/>deny · warn · approve"}
+  end
+  subgraph store["Store"]
+    L[("runs/&lt;id&gt;.jsonl<br/>hash chain + Merkle root")]
+    B[("blobs/&lt;sha256&gt;")]
+    I[("index.sqlite")]
+  end
+  subgraph use["Investigate"]
+    RP["Replay · counterfactual"]
+    DD["ddmin root cause"]
+    DF["Diff · OTLP export"]
+    UI["Console<br/>REST + SSE"]
+  end
+  A --> R
+  G --> R
+  R --> P --> Q
+  Q -- "allow" --> T["Tool / sink executes"]
+  Q -- "deny" --> X["Blocked before it runs"]
+  R --> L
+  R --> B
+  L --> I
+  L --> RP --> DD
+  L --> DF
+  I --> UI
+  L --> UI
+  classDef deny fill:#3a1418,stroke:#e5484d,color:#fff
+  class X deny
 ```
 
 ## Resume bullets
@@ -149,7 +176,8 @@ agent ──@traced / proxy──▶ Run (recorder) ──▶ Provenance ──�
 ## Development
 
 ```bash
-pip install -e ".[dev]" && pytest -q
+pip install -e ".[dev]" && pytest -q                 # 30 unit tests
+cd web && npm run build && npm run test:e2e         # 9 Playwright tests against a seeded demo store
 docker build -t blackbox . && docker run -p 8001:8001 blackbox
 ```
 

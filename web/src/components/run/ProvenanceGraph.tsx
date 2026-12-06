@@ -17,21 +17,21 @@ const SpanNodeView = memo(function SpanNodeView({ data }: NodeProps<SpanNode>) {
   const { span: s, alert, blocked, selected } = data
   const kind = spanKind(s)
   return (
-    <div className={cn("relative flex h-[58px] w-[168px] items-center gap-2.5 rounded-lg border bg-card/95 px-2.5 shadow-lg backdrop-blur transition",
-      selected && "ring-2 ring-primary/70", alert === "critical" && "border-critical/60 shadow-critical/20", alert === "high" && "border-high/50")}>
+    <div className={cn("relative flex h-[58px] w-[168px] items-center gap-2.5 rounded-md border bg-card px-2.5 transition",
+      selected && "ring-2 ring-foreground/60", alert === "critical" && "border-critical/60 shadow-critical/20", alert === "high" && "border-high/50")}>
       <Handle type="target" position={Position.Top} className="!size-1.5 !border-0 !bg-muted-foreground/50" />
       <div className={cn("grid size-8 shrink-0 place-items-center font-mono text-[10px] font-bold ring-1", SHAPE[kind], kind === "sink" ? "rotate-45 rounded-md" : "rounded-full")}>
         <span className={kind === "sink" ? "-rotate-45" : ""}>{s.call}</span>
       </div>
       <div className="min-w-0 leading-tight">
         <div className="truncate font-mono text-[11.5px] text-foreground">{s.name}</div>
-        <div className="flex items-center gap-1.5 font-mono text-[9.5px] text-muted-foreground uppercase">
+        <div className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
           <span className={cn("size-1.5 rounded-[2px]", TAINT_CLASS[s.taintOut ?? s.taint])} />
           {s.taintOut ?? s.taint}
           {blocked && <span className="text-ok">· blocked</span>}
         </div>
       </div>
-      {alert && <span className={cn("absolute -top-1.5 -right-1.5 size-3 rounded-full ring-2 ring-background", alert === "critical" ? "bg-critical rec-pulse" : "bg-high")} />}
+      {alert && <span className={cn("absolute -top-1.5 -right-1.5 size-3 rounded-full ring-2 ring-background", alert === "critical" ? "bg-critical" : "bg-high")} />}
       <Handle type="source" position={Position.Bottom} className="!size-1.5 !border-0 !bg-muted-foreground/50" />
     </div>
   )
@@ -62,8 +62,8 @@ export function ProvenanceGraph({ m, selected, onPick }: { m: RunModel; selected
     const edges: Edge[] = flows.map((f, i) => {
       const color = EDGE[f.label as keyof typeof EDGE] ?? EDGE.clean
       return {
-        id: `f${i}`, source: String(f.src), target: String(f.dst), animated: f.label === "untrusted",
-        style: { stroke: color, strokeWidth: f.label === "clean" ? 1.2 : 2, opacity: 0.85 },
+        id: `f${i}`, source: String(f.src), target: String(f.dst), animated: m.live && f.label === "untrusted",
+        style: { stroke: color, strokeWidth: f.label === "clean" ? 1.2 : 2, opacity: 0.85, strokeDasharray: f.label === "untrusted" ? "5 4" : undefined },
         markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
       }
     })
@@ -88,7 +88,7 @@ export function ProvenanceGraph({ m, selected, onPick }: { m: RunModel; selected
         <MiniMap pannable zoomable className="!rounded-md !border !border-border !bg-card"
           nodeColor={(n) => ({ llm: "var(--llm)", tool: "var(--tool)", sink: "var(--sink)" })[spanKind((n.data as SpanNodeData).span)]} maskColor="oklch(0.135 0.006 265 / 70%)" />
       </ReactFlow>
-      <div className="pointer-events-none absolute top-3 left-3 flex gap-4 rounded-md border bg-card/90 px-3 py-1.5 font-mono text-[10.5px] text-muted-foreground backdrop-blur">
+      <div className="pointer-events-none absolute top-3 left-3 flex gap-4 rounded-md border bg-card px-3 py-1.5 font-mono text-[10.5px] text-muted-foreground">
         <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-untrusted" />untrusted</span>
         <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-derived" />derived</span>
         <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-muted-foreground/50" />clean</span>

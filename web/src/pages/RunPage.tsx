@@ -44,7 +44,7 @@ export function RunPage() {
 
   const main = (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="border-b bg-gradient-to-b from-card/60 to-transparent px-6 pt-5">
+      <header className="border-b px-6 pt-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-xl font-semibold tracking-tight">{rs.name}</h1>
           <StatusTag tone="muted">{rs.mode}{rs.source ? ` of ${short(rs.source, 15)}` : ""}</StatusTag>
@@ -74,7 +74,7 @@ export function RunPage() {
         </div>
         <Tabs value={tab} onValueChange={(val) => patch({ tab: String(val) })} className="mt-3">
           <TabsList variant="line" className="h-9 gap-4 p-0">
-            {TABS.map(([k, label]) => <TabsTrigger key={k} value={k} className="px-0 text-[13px] data-active:after:bg-primary">{label}</TabsTrigger>)}
+            {TABS.map(([k, label]) => <TabsTrigger key={k} value={k} className="px-0 text-[13px] data-active:after:bg-foreground">{label}</TabsTrigger>)}
           </TabsList>
         </Tabs>
       </header>

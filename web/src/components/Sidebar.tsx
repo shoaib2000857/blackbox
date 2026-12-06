@@ -27,7 +27,7 @@ export function Sidebar({ onPalette }: { onPalette: () => void }) {
   const rows = useMemo(() => (runs.data ?? []).filter(keep(filter)), [runs.data, filter])
 
   return (
-    <aside className="flex h-full min-h-0 flex-col bg-sidebar/80 backdrop-blur">
+    <aside className="flex h-full min-h-0 flex-col bg-sidebar">
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
         <Logo />
         <div className="leading-tight">
@@ -54,11 +54,11 @@ export function Sidebar({ onPalette }: { onPalette: () => void }) {
 
       <div className="grid grid-cols-3 gap-1.5 px-3 pt-3">
         {([["runs", stats.data?.runs], ["flagged", stats.data?.flagged], ["blocked", stats.data?.blocked]] as const).map(([k, v]) => (
-          <div key={k} className="rounded-md border bg-card/60 px-2.5 py-2">
-            <div className={cn("font-mono text-lg font-semibold tabular-nums", k === "flagged" && v ? "text-critical" : k === "blocked" && v ? "text-ok" : "")}>
+          <div key={k} className="rounded-md border bg-card px-2.5 py-2">
+            <div className={cn("font-mono text-lg font-medium tabular-nums", k === "flagged" && v ? "text-critical" : k === "blocked" && v ? "text-ok" : "")}>
               {v == null ? <Skeleton className="h-6 w-8" /> : num(v)}
             </div>
-            <div className="font-mono text-[9.5px] tracking-widest text-muted-foreground uppercase">{k}</div>
+            <div className="text-[11px] text-muted-foreground">{k}</div>
           </div>
         ))}
       </div>
@@ -72,10 +72,10 @@ export function Sidebar({ onPalette }: { onPalette: () => void }) {
         {FILTERS.map((f) => (
           <button key={f} onClick={() => setFilter(f)}
             className={cn("rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] text-muted-foreground transition hover:text-foreground",
-              filter === f && "border-primary/50 bg-primary/10 text-primary")}>{f}</button>
+              filter === f && "bg-accent text-foreground ring-1 ring-border")}>{f}</button>
         ))}
       </div>
-      <div className="px-4 pt-2 pb-1 font-mono text-[10px] text-muted-foreground/70">click to open · shift-click to diff</div>
+      <div className="px-4 pt-2 pb-1 text-[11px] text-muted-foreground/70" title="Shift-click a second run to diff it against the open one">Shift-click to diff</div>
 
       <ScrollArea className="min-h-0 flex-1 px-2 pb-3">
         {runs.isLoading && Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="mx-1 my-1.5 h-12" />)}

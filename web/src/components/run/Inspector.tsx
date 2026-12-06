@@ -3,6 +3,7 @@ import { JsonView, collapseAllNested, darkStyles } from "react-json-view-lite"
 import "react-json-view-lite/dist/index.css"
 import { Copy, Fingerprint, ShieldCheck, ShieldX, X } from "lucide-react"
 import { toast } from "sonner"
+import { AnimatePresence, motion } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
@@ -29,7 +30,7 @@ function Json({ value }: { value: unknown }) {
 function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <section className="px-4 py-3.5">
-      <div className="mb-2 flex items-center justify-between font-mono text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">{title}{action}</div>
+      <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">{title}{action}</div>
       {children}
     </section>
   )
@@ -43,10 +44,15 @@ export function Inspector({ runId, m, events, sel, onSel, onClose }: {
   runId: string; m: RunModel; events: BBEvent[]; sel: Selection; onSel: (s: Selection) => void; onClose: () => void
 }) {
   return (
-    <div className="flex h-full min-h-0 flex-col border-l bg-sidebar/70 backdrop-blur">
+    <div className="flex h-full min-h-0 flex-col border-l bg-sidebar">
       <ScrollArea className="min-h-0 flex-1">
-        {sel.type === "span" ? <SpanInspector runId={runId} m={m} call={sel.call} onSel={onSel} onClose={onClose} />
-          : <EventInspector runId={runId} events={events} seq={sel.seq} live={m.live} onClose={onClose} />}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={sel.type === "span" ? `c${sel.call}` : `e${sel.seq}`}
+            initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.14, ease: [0.2, 0, 0, 1] }}>
+            {sel.type === "span" ? <SpanInspector runId={runId} m={m} call={sel.call} onSel={onSel} onClose={onClose} />
+              : <EventInspector runId={runId} events={events} seq={sel.seq} live={m.live} onClose={onClose} />}
+          </motion.div>
+        </AnimatePresence>
       </ScrollArea>
     </div>
   )
@@ -54,7 +60,7 @@ export function Inspector({ runId, m, events, sel, onSel, onClose }: {
 
 function Header({ children, onClose, sub }: { children: React.ReactNode; onClose: () => void; sub?: string }) {
   return (
-    <div className="sticky top-0 z-10 border-b bg-sidebar/95 px-4 py-3.5 backdrop-blur">
+    <div className="sticky top-0 z-10 border-b bg-sidebar px-4 py-3.5">
       <div className="flex items-center gap-2 font-mono text-[14px] font-semibold">{children}
         <Button variant="ghost" size="icon" className="ml-auto size-7" onClick={onClose}><X className="size-4" /></Button>
       </div>
@@ -79,7 +85,7 @@ function SpanInspector({ runId, m, call, onSel, onClose }: { runId: string; m: R
         <Section title="Findings">
           <div className="grid gap-2">
             {alerts.map((a) => <div key={a.seq} className="flex items-start gap-2 text-[12.5px]"><SevTag sev={a.severity} className="mt-0.5" />{a.detail}</div>)}
-            {pols.map((p) => <div key={p.seq} className="flex items-start gap-2 text-[12.5px]"><span className="mt-0.5 font-mono text-[10px] text-ok uppercase">{p.action}</span>policy <b>{p.rule}</b>: {p.reason}</div>)}
+            {pols.map((p) => <div key={p.seq} className="flex items-start gap-2 text-[12.5px]"><span className="mt-0.5 font-mono text-[10.5px] text-ok">{p.action}</span>policy <b>{p.rule}</b>: {p.reason}</div>)}
           </div>
         </Section>
       )}
@@ -123,7 +129,7 @@ function EventInspector({ runId, events, seq, live, onClose }: { runId: string; 
   if (!e) return null
   return (
     <>
-      <Header onClose={onClose} sub={`seq ${seq} · ${e.hash}`}><Fingerprint className="size-4 text-primary" />event #{seq} · {e.type}</Header>
+      <Header onClose={onClose} sub={`seq ${seq} · ${e.hash}`}><Fingerprint className="size-4 text-muted-foreground" />event #{seq} · {e.type}</Header>
       <Section title="Merkle inclusion proof">
         {live ? <div className="font-mono text-xs text-muted-foreground">run still recording: no Merkle root yet</div>
           : proof.isLoading ? <Skeleton className="h-24" />
@@ -141,8 +147,8 @@ function EventInspector({ runId, events, seq, live, onClose }: { runId: string; 
                   </li>
                 ))}
               </ol>
-              <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                {proof.data.proof.length} sibling hashes prove this event is part of the run without revealing the other {events.length - 2} events.
+              <p className="font-mono text-[11px] text-muted-foreground" title="These sibling hashes prove the event is part of the run without revealing any other event.">
+                {proof.data.proof.length} sibling hashes · {events.length} events in run
               </p>
             </div>
           ) : <div className="font-mono text-xs text-critical">{String(proof.error)}</div>}

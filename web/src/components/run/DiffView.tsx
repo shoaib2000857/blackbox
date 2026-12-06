@@ -19,8 +19,8 @@ export function DiffView({ a, b, onB }: { a: string; b?: string; onB: (id: strin
 
   return (
     <div className="px-6 pt-4 pb-10">
-      <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
-        <GitFork className="size-4 text-primary" /> compare with
+      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <GitFork className="size-4" /> compare with
         <Select value={target ?? ""} onValueChange={(v) => v && onB(v as string)} items={others.map((r) => ({ value: r.run_id, label: `${r.name} · ${r.run_id}` }))}>
           <SelectTrigger className="h-8 w-[420px] font-mono text-xs"><SelectValue placeholder="pick a run" /></SelectTrigger>
           <SelectContent className="max-h-80">
@@ -40,14 +40,14 @@ export function DiffView({ a, b, onB }: { a: string; b?: string; onB: (id: strin
               ["tokens", `${d.data.delta.tokens.a} → ${d.data.delta.tokens.b}`],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg border bg-card/60 px-3 py-2.5">
-                <div className="font-mono text-lg font-semibold">{v}</div>
-                <div className="font-mono text-[10px] tracking-widest text-muted-foreground uppercase">{k}</div>
+                <div className="font-mono text-lg font-medium tabular-nums">{v}</div>
+                <div className="text-xs text-muted-foreground">{k}</div>
               </div>
             ))}
           </div>
           {d.data.first_fork && <div className="mt-3 font-mono text-xs text-high">⑂ runs fork at call #{d.data.first_fork.a_call}: {d.data.first_fork.why}</div>}
           <div className="mt-4 overflow-hidden rounded-lg border bg-card/50 font-mono text-[12px]">
-            <div className="grid grid-cols-[130px_1fr_1fr] gap-3 border-b px-4 py-2 text-[10px] tracking-widest text-muted-foreground uppercase">
+            <div className="grid grid-cols-[130px_1fr_1fr] gap-3 border-b px-4 py-2 font-sans text-xs text-muted-foreground">
               <span>op</span><span>A · {a}</span><span>B · {target}</span>
             </div>
             {d.data.rows.map((r, i) => (
