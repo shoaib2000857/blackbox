@@ -118,6 +118,7 @@ class GeminiAgent:
         self.max_calls = max_calls
         self.calls = 0
         self.exhausted = False      # set when a run was cut off by the budget
+        self.truncated = 0          # model turns that hit the output-token cap
 
     def run(self, prompt: str, max_steps: int = 8) -> None:
         from google.genai import types
@@ -129,6 +130,7 @@ class GeminiAgent:
                 raise BudgetExceeded(f"call budget of {self.max_calls} reached")
             self.calls += 1
             out = gemini_chat(contents, model=self.model, system=SYSTEM, tools=TOOL_SCHEMAS)
+            self.truncated += out["truncated"]
             if out["content"] is None or not out["tool_calls"]:
                 return
             contents.append(out["content"])

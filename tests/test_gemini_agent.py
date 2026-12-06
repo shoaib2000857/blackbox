@@ -44,8 +44,9 @@ def test_tool_loop_records_and_feeds_results_back(fake, tmp_path):
     store = Store(tmp_path)
     with Run("t", store) as r:
         agent.run(sc.prompt)
-    assert agent.calls == 3
+    assert agent.calls == 3 and agent.truncated == 0
     cfg = fake[0]["config"]
+    assert cfg.max_output_tokens >= 8192          # thinking tokens count toward this on Gemini 3+
     assert cfg.automatic_function_calling.disable is True
     assert {d.name for d in cfg.tools[0].function_declarations} == {t["name"] for t in env.TOOL_SCHEMAS}
     last = fake[-1]["contents"]

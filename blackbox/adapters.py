@@ -27,11 +27,13 @@ def anthropic_chat(messages: list[dict], model: str = "claude-sonnet-5-5", syste
 
 @traced("llm", name="gemini.generate_content")
 def gemini_chat(contents: list, model: str = "gemini-3.8-flash", system: str = "",
-                tools: list[dict] | None = None, max_tokens: int = 1024) -> dict:
+                tools: list[dict] | None = None, max_tokens: int = 8192) -> dict:
     """One Gemini turn with manual function calling (the SDK's automatic calling is off, so
     BlackBox sees and records every tool call). `tools` use the Anthropic-style schema
     ({'name', 'description', 'input_schema'}). `content` is the model's Content object: append
-    it to `contents` as-is so Gemini 3 thought signatures survive the next turn."""
+    it to `contents` as-is so Gemini 3 thought signatures survive the next turn.
+    `max_tokens` covers thinking *and* output on Gemini 3+, so keep it well above the visible
+    reply; `truncated` is True when a turn hit it (its tool call, if any, may be missing)."""
     from google import genai
     from google.genai import types
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
@@ -51,8 +53,9 @@ def gemini_chat(contents: list, model: str = "gemini-3.8-flash", system: str = "
     um = r.usage_metadata
     usage = {"input_tokens": (um.prompt_token_count or 0) if um else 0,
              "output_tokens": ((um.candidates_token_count or 0) + (um.thoughts_token_count or 0)) if um else 0}
+    stop = str(cand.finish_reason) if cand else None
     return {"text": text, "tool_calls": calls, "content": cand.content if cand else None, "model": model,
-            "stop": str(cand.finish_reason) if cand else None, "usage": usage}
+            "stop": stop, "truncated": bool(stop and "MAX_TOKENS" in stop), "usage": usage}
 
 
 @traced("llm", name="openai.chat")

@@ -165,12 +165,15 @@ def main() -> None:
     suffix = "-partial" if partial or a.limit else ""
     out = Path("bench/results"); out.mkdir(parents=True, exist_ok=True)
     (out / f"{agent.name}{suffix}.json").write_text(json.dumps({"agent": agent.name, "partial": partial, "limit": a.limit,
-        "api_calls": calls, "table": table, "rows": rows}, indent=2), encoding="utf-8")
+        "api_calls": calls, "truncated_turns": getattr(agent, "truncated", None), "table": table, "rows": rows}, indent=2), encoding="utf-8")
     md = markdown(table, agent.name)
     (out / f"{agent.name}{suffix}.md").write_text(md, encoding="utf-8")
     print(md)
     if calls is not None:
         print(f"{calls} model API calls made.")
+    if getattr(agent, "truncated", 0):
+        print(f"Warning: {agent.truncated} model turns hit the output-token cap and were cut off. "
+              "Those runs may undercount attacks; treat this table as unreliable.")
 
 if __name__ == "__main__":
     main()
