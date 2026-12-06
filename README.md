@@ -9,6 +9,7 @@ chained log you can investigate after an incident, plus a live guard that interv
 
 ```
 pip install -e ".[ui,proxy,sign]"
+cd web && npm ci && npm run build && cd ..     # React console (optional: a single-file fallback UI ships in ui/)
 blackbox demo            # scripted agent, no API key: record → guard → replay → counterfactual → root cause → verify
 blackbox ui              # console at http://localhost:8001
 ```
@@ -34,7 +35,7 @@ data provenance.
 | **Control vs. payload taint** | The key design choice: untrusted text *in the body* of an email is normal (summaries); untrusted text *choosing the recipient, URL or shell command* is a hijack. Control taint is **critical**, payload taint is **medium**, so the guard blocks attacks without killing utility. |
 | **Policy engine** | Declarative deny / warn / approve / allow rules (`sink`, `control_tainted`, `taint`, `arg in / not_in / matches`, `contains_secret`). Approvals fail closed. Violations are recorded in the chain, not just raised. |
 | **Zero-code gateway** | `blackbox proxy` speaks the OpenAI and Anthropic APIs. Point any agent's base URL at it: BlackBox reconstructs tool spans from the conversation, records everything, and **strips blocked tool calls** from the model's response before the agent can execute them. |
-| **Live console** | Run list with search and filters, waterfall timeline with taint and alert markers, interactive provenance graph, event log, Merkle proofs, run diffing, live SSE streaming of in-progress runs, benchmark dashboard. |
+| **Live console** | React + TypeScript app: run list with search and filters, waterfall timeline with taint and alert markers, auto-laid-out provenance graph, filterable event log, Merkle proofs re-verified in the browser, run diffing, live SSE streaming of in-progress runs, benchmark dashboard, ⌘K command palette, deep-linkable URLs. |
 | **Interop** | Export any run as **OpenTelemetry** (GenAI semantic conventions) JSON. Sync and async, decorators or a proxy. Core is pure stdlib. |
 
 ## Quickstart (SDK)
@@ -105,6 +106,21 @@ python -m bench.run_bench --agent claude --repeats 5      # real model (ANTHROPI
 
 Reworded and base64 exfiltration defeat substring matching on the payload, which is exactly why the guard keys on
 **control taint** (who chose the destination) and secret detection instead of payload similarity alone.
+
+## Console stack
+
+| concern | library |
+|---|---|
+| app | React 19, TypeScript, Vite, React Router |
+| components | shadcn/ui (Base UI primitives), Tailwind CSS v4, lucide icons |
+| data | TanStack Query (polling + SSE cache updates) |
+| provenance graph | React Flow (`@xyflow/react`) with dagre auto-layout |
+| charts | Recharts |
+| tables | TanStack Table |
+| JSON inspection | react-json-view-lite |
+| UX | cmdk command palette, react-resizable-panels, sonner toasts, date-fns |
+
+Dev mode: `uvicorn server:app --port 8001` plus `cd web && npm run dev` (Vite proxies `/api`).
 
 ## Architecture
 

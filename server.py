@@ -8,11 +8,13 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 from blackbox import Store, diff_runs
 from blackbox.otel import to_otlp
 
 ROOT = Path(__file__).parent
+DIST = ROOT / "web" / "dist"          # React console (npm run build); falls back to the single-file ui/
 store = Store(os.environ.get("BLACKBOX_STORE", ".blackbox"))
 app = FastAPI(title="BlackBox")
 
@@ -25,9 +27,6 @@ def _exists(run_id: str) -> None:
         raise HTTPException(400, "bad run id")
 
 
-@app.get("/")
-def index():
-    return FileResponse(ROOT / "ui" / "index.html")
 
 
 @app.get("/api/stats")
@@ -105,3 +104,22 @@ def bench():
         d = json.loads(p.read_text(encoding="utf-8"))
         out.append({"agent": d["agent"], "table": d["table"]})
     return out
+
+
+# ------------------------------------------------------------------ console
+if (DIST / "index.html").exists():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        """Client-side routes (/runs/<id>, /bench) all serve the React app."""
+        if path.startswith("api/"):
+            raise HTTPException(404)
+        f = (DIST / path).resolve()
+        if path and f.is_file() and DIST.resolve() in f.parents:
+            return FileResponse(f)
+        return FileResponse(DIST / "index.html")
+else:
+    @app.get("/", include_in_schema=False)
+    def index():
+        return FileResponse(ROOT / "ui" / "index.html")
