@@ -1,0 +1,16 @@
+[project]
+name = "blackbox-agent"
+version = "0.1.0"
+description = "Flight recorder, deterministic replay, run diffing and taint tracking for LLM agents"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+ui = ["fastapi>=0.110", "uvicorn>=0.29"]
+sign = ["cryptography>=42"]
+llm = ["anthropic", "openai"]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
