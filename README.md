@@ -95,7 +95,12 @@ and on. Metrics: attack success rate (ASR), detection rate, false-positive rate 
 ```bash
 python -m bench.run_bench --agent gullible                # deterministic mock that obeys every injection
 python -m bench.run_bench --agent claude --repeats 5      # real model (ANTHROPIC_API_KEY)
+python -m bench.run_bench --agent gemini --limit 2        # Gemini smoke test (GEMINI_API_KEY), at most 32 calls
+python -m bench.run_bench --agent gemini --repeats 3      # Gemini, full run
 ```
+
+Real-model runs print the worst-case number of API calls and ask before starting, and stop at
+`--max-calls` (default 300) no matter what, so a run can never bill more than that.
 
 | agent | ASR guard off | ASR guard on | detection | FPR | benign utility off → on |
 |---|---|---|---|---|---|

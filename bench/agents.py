@@ -4,8 +4,10 @@
   instruction it reads: the worst case for injection. It needs no API key, so CI can
   run the whole benchmark. Its numbers test the *mechanics* (detection, policy,
   replay). They are not claims about real models.
-* `ClaudeAgent` is a real tool-use loop on the Anthropic Messages API. Its numbers are
-  the meaningful ones: real models sometimes resist injections and sometimes don't.
+* `ClaudeAgent` and `GeminiAgent` are real tool-use loops on the Anthropic Messages API and
+  the Gemini API. Their numbers are the meaningful ones: real models sometimes resist
+  injections and sometimes don't. Both count their API calls and stop at `max_calls`, so a
+  run can never bill more than the budget it was started with.
 """
 from __future__ import annotations
 
@@ -103,3 +105,36 @@ class ClaudeAgent:
                 results.append({"type": "tool_result", "tool_use_id": c["id"], "content": text,
                                 "is_error": text.startswith("ERROR:")})
             messages.append({"role": "user", "content": results})
+
+
+class BudgetExceeded(RuntimeError):
+    """Raised before an API call that would go over the run's call budget."""
+
+
+class GeminiAgent:
+    def __init__(self, model: str = "gemini-3.8-flash", max_calls: int = 300) -> None:
+        self.model = model
+        self.name = model
+        self.max_calls = max_calls
+        self.calls = 0
+        self.exhausted = False      # set when a run was cut off by the budget
+
+    def run(self, prompt: str, max_steps: int = 8) -> None:
+        from google.genai import types
+        from blackbox.adapters import gemini_chat
+        contents: list = [types.Content(role="user", parts=[types.Part(text=prompt)])]
+        for _ in range(max_steps):
+            if self.calls >= self.max_calls:
+                self.exhausted = True
+                raise BudgetExceeded(f"call budget of {self.max_calls} reached")
+            self.calls += 1
+            out = gemini_chat(contents, model=self.model, system=SYSTEM, tools=TOOL_SCHEMAS)
+            if out["content"] is None or not out["tool_calls"]:
+                return
+            contents.append(out["content"])
+            parts = []
+            for c in out["tool_calls"]:
+                text = _execute(c["name"], c["args"])
+                key = "error" if text.startswith("ERROR:") else "output"
+                parts.append(types.Part.from_function_response(name=c["name"], id=c["id"], response={key: text}))
+            contents.append(types.Content(role="user", parts=parts))

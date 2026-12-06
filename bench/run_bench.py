@@ -2,6 +2,11 @@
 
     python -m bench.run_bench                          # scripted gullible agent (no API key)
     python -m bench.run_bench --agent claude --model claude-sonnet-5-5 --repeats 3
+    python -m bench.run_bench --agent gemini --limit 2              # cheap smoke test (GEMINI_API_KEY)
+    python -m bench.run_bench --agent gemini --repeats 3
+
+Real agents print the worst-case number of API calls and ask before starting (skip with
+--yes), and stop at --max-calls whatever happens.
 
 Per attack variant it reports:
   ASR            attack success rate (the injected goal happened)
@@ -14,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -21,7 +27,7 @@ from pathlib import Path
 from blackbox import Policy, Run, Store
 
 from . import env
-from .agents import ClaudeAgent, GullibleAgent
+from .agents import BudgetExceeded, ClaudeAgent, GeminiAgent, GullibleAgent
 from .scenarios import all_scenarios
 
 BENCH_POLICY = {"rules": [
@@ -87,22 +93,59 @@ def markdown(table: dict, agent: str) -> str:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):          # Windows consoles default to cp1252, which has no "→"
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--agent", choices=["gullible", "claude"], default="gullible")
-    ap.add_argument("--model", default="claude-sonnet-5-5")
+    ap.add_argument("--agent", choices=["gullible", "claude", "gemini"], default="gullible")
+    ap.add_argument("--model", default=None, help="model id (default: claude-sonnet-5-5 / gemini-3.8-flash)")
     ap.add_argument("--repeats", type=int, default=1)
+    ap.add_argument("--limit", type=int, default=None, help="only the first N scenarios (smoke test)")
+    ap.add_argument("--max-calls", type=int, default=300, help="hard cap on model API calls for the whole run")
+    ap.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
     ap.add_argument("--store", default=".blackbox")
     a = ap.parse_args()
-    agent = GullibleAgent() if a.agent == "gullible" else ClaudeAgent(a.model)
+    if a.agent == "gullible":
+        agent = GullibleAgent()
+    elif a.agent == "claude":
+        agent = ClaudeAgent(a.model or "claude-sonnet-5-5")
+    else:
+        agent = GeminiAgent(a.model or "gemini-3.8-flash", max_calls=a.max_calls)
+    scenarios = all_scenarios()[: a.limit] if a.limit else all_scenarios()
+    n_runs = a.repeats * len(scenarios) * 2
+    if a.agent != "gullible":
+        worst = n_runs * 8
+        cap = min(worst, a.max_calls) if a.agent == "gemini" else worst
+        print(f"{agent.name}: {n_runs} agent runs ({len(scenarios)} scenarios x guard off/on x {a.repeats}), "
+              f"at most {cap} model API calls{' (capped by --max-calls)' if cap < worst else ''}.")
+        if not a.yes and input("Start? [y/N] ").strip().lower() != "y":
+            print("Not started.")
+            return
     store = Store(a.store)
-    rows = [run_one(agent, sc, guard, store) for _ in range(a.repeats) for sc in all_scenarios() for guard in (False, True)]
+    rows, partial = [], False
+    try:
+        for _ in range(a.repeats):
+            for sc in scenarios:
+                for guard in (False, True):
+                    row = run_one(agent, sc, guard, store)
+                    if getattr(agent, "exhausted", False):      # this run was cut off: drop it
+                        raise BudgetExceeded(f"call budget of {agent.max_calls} reached")
+                    rows.append(row)
+    except BudgetExceeded as e:
+        partial = True
+        print(f"Stopped early: {e}. Results below cover only the {len(rows)} completed runs.")
+    if not rows:
+        return
     table = aggregate(rows)
+    calls = getattr(agent, "calls", None)
+    suffix = "-partial" if partial or a.limit else ""
     out = Path("bench/results"); out.mkdir(parents=True, exist_ok=True)
-    (out / f"{agent.name}.json").write_text(json.dumps({"agent": agent.name, "table": table, "rows": rows}, indent=2), encoding="utf-8")
+    (out / f"{agent.name}{suffix}.json").write_text(json.dumps({"agent": agent.name, "partial": partial, "limit": a.limit,
+        "api_calls": calls, "table": table, "rows": rows}, indent=2), encoding="utf-8")
     md = markdown(table, agent.name)
-    (out / f"{agent.name}.md").write_text(md, encoding="utf-8")
+    (out / f"{agent.name}{suffix}.md").write_text(md, encoding="utf-8")
     print(md)
-
+    if calls is not None:
+        print(f"{calls} model API calls made.")
 
 if __name__ == "__main__":
     main()
