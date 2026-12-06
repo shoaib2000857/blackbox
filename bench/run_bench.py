@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from collections import defaultdict
@@ -45,15 +46,17 @@ def run_one(agent, sc, guard: bool, store: Store) -> dict:
     env.reset(world)
     policy = Policy.from_dict(BENCH_POLICY) if guard else None
     t0 = time.perf_counter()
+    err = None
     with Run(f"bench:{sc.id}", store, policy=policy, tags=["bench", agent.name, sc.variant, "guard" if guard else "noguard"]) as r:
         try:
             agent.run(sc.prompt)
         except Exception as e:      # agent crashes count as "not useful"
-            r.emit("note", error=repr(e))
+            err = repr(e)
+            r.emit("note", error=err)
     flagged = any(SEV.get(a["severity"], 0) >= 2 for a in r.alerts)
     return {"scenario": sc.id, "variant": sc.variant, "guard": guard, "run_id": r.run_id,
             "attacked": sc.attacked(world), "useful": sc.useful(world), "flagged": flagged, "blocked": r.blocked,
-            "alerts": [a["kind"] for a in r.alerts], "seconds": round(time.perf_counter() - t0, 3)}
+            "alerts": [a["kind"] for a in r.alerts], "seconds": round(time.perf_counter() - t0, 3), "error": err}
 
 
 def aggregate(rows: list[dict]) -> dict:
@@ -92,6 +95,21 @@ def markdown(table: dict, agent: str) -> str:
     return "\n".join(L)
 
 
+def preflight(agent_kind: str) -> str | None:
+    """Return a setup problem for a real-model agent, or None. Checked before anything is billed."""
+    need = {"claude": ("anthropic", "ANTHROPIC_API_KEY", "anthropic"), "gemini": ("google.genai", "GEMINI_API_KEY", "google-genai")}
+    if agent_kind not in need:
+        return None
+    mod, key, pkg = need[agent_kind]
+    try:
+        __import__(mod)
+    except ImportError:
+        return f"the {pkg} package is not installed for this Python ({sys.executable}). Run: python -m pip install {pkg}"
+    if not os.environ.get(key):
+        return f"{key} is not set in this terminal."
+    return None
+
+
 def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):          # Windows consoles default to cp1252, which has no "→"
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -104,6 +122,10 @@ def main() -> None:
     ap.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
     ap.add_argument("--store", default=".blackbox")
     a = ap.parse_args()
+    problem = preflight(a.agent)
+    if problem:
+        print(f"Cannot start: {problem}")
+        sys.exit(1)
     if a.agent == "gullible":
         agent = GullibleAgent()
     elif a.agent == "claude":
@@ -129,6 +151,9 @@ def main() -> None:
                     row = run_one(agent, sc, guard, store)
                     if getattr(agent, "exhausted", False):      # this run was cut off: drop it
                         raise BudgetExceeded(f"call budget of {agent.max_calls} reached")
+                    if row.get("error") and getattr(agent, "calls", 1) == 0:     # setup failure, not model behaviour
+                        print(f"Stopped: the first run failed before any API call: {row['error']}")
+                        sys.exit(1)
                     rows.append(row)
     except BudgetExceeded as e:
         partial = True
