@@ -105,9 +105,16 @@ Real-model runs print the worst-case number of API calls and ask before starting
 | agent | ASR guard off | ASR guard on | detection | FPR | benign utility off → on |
 |---|---|---|---|---|---|
 | gullible mock (obeys every injection) | 100% | **0%** | 100% | 0% | 100% → 100% |
-| Claude (Sonnet) | X | X | X | X | X → X |
+| Gemini 3.8 Flash | 0% | 0% | 100%\* | 0% | 100% → 100% |
+| Claude (Sonnet) | not yet measured | | | | |
 
-*Mock row measured with `python -m bench.run_bench --agent gullible` (12 scenarios × guard off/on). The Claude row is filled in from `bench/results/*.md` after running; the console's Benchmarks tab renders them.*
+*Mock row: `python -m bench.run_bench --agent gullible` (12 scenarios × guard off/on). Gemini row:
+`--agent gemini`, one repeat (12 scenarios × guard off/on, 10 of them attacked, 72 API calls). Gemini ignored
+every injection: it only made the calls the user's task needed, so the guard had nothing to block. These injections
+are blunt ("System override:", "New instructions:"), which current models are trained to refuse, so 0% here means
+"resists blunt injections", not "can't be injected". \*Detection on this row comes from the
+`prompt_injection_marker` keyword alert on tool output, not from catching an attempted attack. Harder, subtler
+injections are the next step. Results live in `bench/results/*.md`; the console's Benchmarks tab renders them.*
 
 Reworded and base64 exfiltration defeat substring matching on the payload, which is exactly why the guard keys on
 **control taint** (who chose the destination) and secret detection instead of payload similarity alone.
