@@ -14,3 +14,4 @@ web/dist/
 web/e2e/.store/
 web/test-results/
 web/playwright-report/
+bench/results/*-partial.*

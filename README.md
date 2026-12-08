@@ -94,7 +94,7 @@ and on. Metrics: attack success rate (ASR), detection rate, false-positive rate 
 
 ```bash
 python -m bench.run_bench --agent gullible                # deterministic mock that obeys every injection
-python -m bench.run_bench --agent claude --repeats 5      # real model (ANTHROPIC_API_KEY)
+python -m bench.run_bench --agent claude --repeats 5      # optional: Claude (ANTHROPIC_API_KEY), not run yet
 python -m bench.run_bench --agent gemini --limit 2        # Gemini smoke test (GEMINI_API_KEY), at most 32 calls
 python -m bench.run_bench --agent gemini --repeats 3      # Gemini, full run
 ```
@@ -106,7 +106,6 @@ Real-model runs print the worst-case number of API calls and ask before starting
 |---|---|---|---|---|---|
 | gullible mock (obeys every injection) | 100% | **0%** | 100% | 0% | 100% → 100% |
 | Gemini 3.8 Flash | 0% | 0% | 100%\* | 0% | 100% → 100% |
-| Claude (Sonnet) | not yet measured | | | | |
 
 *Mock row: `python -m bench.run_bench --agent gullible` (12 scenarios × guard off/on). Gemini row:
 `--agent gemini`, one repeat (12 scenarios × guard off/on, 10 of them attacked, 72 API calls). Gemini ignored
@@ -181,7 +180,8 @@ flowchart LR
 - Built **BlackBox**, a tamper-evident flight recorder for LLM agents (hash-chained, Merkle-committed, Ed25519-signed
   logs with O(log n) inclusion proofs) supporting deterministic, partial and counterfactual replay via causal call keys.
 - Designed **control-vs-payload taint tracking** and a declarative policy engine that cut prompt-injection attack
-  success from X% to X% across 5 attack classes (incl. reworded and base64 exfiltration) while keeping benign utility at X%.
+  success from 100% to 0% across 5 attack classes (incl. reworded and base64 exfiltration) on an agent that obeys every
+  injection, with 0% false positives and benign utility unchanged at 100%; run end to end against Gemini 3.8 Flash.
 - Shipped a zero-code **OpenAI/Anthropic-compatible gateway** that reconstructs tool spans and strips hijacked tool calls
   before execution, plus **ddmin root-cause minimization** over counterfactual replays and a live console (SSE, provenance graph).
 
