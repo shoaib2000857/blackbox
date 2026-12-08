@@ -194,3 +194,5 @@ docker build -t blackbox . && docker run -p 8001:8001 blackbox
 ```
 
 MIT licensed.
+
+_Last reviewed: 2026-12-08_
